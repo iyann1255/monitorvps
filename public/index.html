@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VPS Monitor</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }
+h1 { text-align: center; margin-bottom: 20px; font-size: 1.5rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 1200px; margin: 0 auto; }
+.card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.hostname { font-weight: 700; font-size: 1.1rem; }
+.badge { padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.online { background: #065f46; color: #6ee7b7; }
+.offline { background: #7f1d1d; color: #fca5a5; }
+.info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.85rem; }
+.info-item { background: #0f172a; padding: 8px 12px; border-radius: 8px; }
+.info-label { color: #94a3b8; font-size: 0.7rem; text-transform: uppercase; }
+.info-value { margin-top: 2px; font-weight: 600; }
+.ip { color: #94a3b8; font-size: 0.8rem; }
+#empty { text-align: center; color: #64748b; margin-top: 60px; }
+</style>
+</head>
+<body>
+<h1>📡 VPS Monitor Dashboard</h1>
+<div class="grid" id="grid"></div>
+<p id="empty">Menunggu data dari agent...</p>
+<script>
+async function refresh() {
+  const res = await fetch('/api/status');
+  const data = await res.json();
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  if (!data.length) { empty.style.display = 'block'; grid.innerHTML = ''; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = data.map(v => `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="hostname">${v.hostname}</div>
+          <div class="ip">${v.ip || '-'}</div>
+        </div>
+        <span class="badge ${v.online ? 'online' : 'offline'}">${v.online ? '● Online' : '● Offline'}</span>
+      </div>
+      <div class="info">
+        <div class="info-item"><div class="info-label">CPU</div><div class="info-value">${v.cpu}%</div></div>
+        <div class="info-item"><div class="info-label">RAM</div><div class="info-value">${v.ram}</div></div>
+        <div class="info-item"><div class="info-label">Disk</div><div class="info-value">${v.disk}</div></div>
+        <div class="info-item"><div class="info-label">Uptime</div><div class="info-value">${v.uptime}</div></div>
+      </div>
+    </div>
+  `).join('');
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
